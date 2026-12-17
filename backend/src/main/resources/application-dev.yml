@@ -1,0 +1,11 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:mednexus_dev;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+
+app:
+  seed:
+    enabled: true
+    demo-password: ${DEMO_DEFAULT_PASSWORD:MedNexus@2026!}

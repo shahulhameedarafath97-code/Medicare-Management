@@ -1,0 +1,56 @@
+name: Build Patient Android APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'patient-mobile/**'
+      - '.github/workflows/build-android-apk.yml'
+  workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: 'Backend API Base URL (e.g. https://mednexus-backend.onrender.com/api/v1)'
+        required: true
+        default: 'https://mednexus-backend.onrender.com/api/v1'
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.27.1'
+          channel: 'stable'
+          cache: true
+
+      - name: Initialize Android Gradle scaffolding (preserving custom Manifest)
+        working-directory: patient-mobile
+        run: |
+          cp android/app/src/main/AndroidManifest.xml /tmp/AndroidManifest.xml.bak
+          flutter create --platforms=android --org com.mednexus --project-name mednexus_patient_app .
+          cp /tmp/AndroidManifest.xml.bak android/app/src/main/AndroidManifest.xml
+
+      - name: Run Flutter Tests
+        working-directory: patient-mobile
+        run: flutter pub get && flutter test
+
+      - name: Build Release APK
+        working-directory: patient-mobile
+        run: |
+          API_URL="${{ github.event.inputs.api_base_url || 'https://mednexus-backend.onrender.com/api/v1' }}"
+          flutter build apk --release --dart-define=API_BASE_URL="$API_URL"
+          cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/mednexus-patient-demo.apk
+
+      - name: Upload APK Artifact for WhatsApp / Client Demo
+        uses: actions/upload-artifact@v4
+        with:
+          name: mednexus-patient-demo-apk
+          path: patient-mobile/build/app/outputs/flutter-apk/mednexus-patient-demo.apk
+          retention-days: 30
